@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
+import { fal } from "@fal-ai/client";
+
+fal.config({ credentials: process.env.FAL_KEY });
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -45,11 +48,11 @@ Be concise and property-marketing focused.`,
     const analysisText = analysis.choices[0].message.content ?? "";
 
     // Extract detail shot suggestions and generate them
-    const suggestionPrompt = `Based on this property analysis, extract exactly 3 detail shot descriptions as a JSON array of strings. Each should be a DALL-E prompt for a photorealistic 9:16 portrait format property detail image:
+    const suggestionPrompt = `Based on this property analysis, write exactly 3 image generation prompts as a JSON object with key "prompts". Each prompt should describe a photorealistic property detail shot suitable for a luxury real estate video. Be specific about the room, lighting, and style.
 
 ${analysisText}
 
-Return ONLY a JSON array like: ["prompt 1", "prompt 2", "prompt 3"]`;
+Return ONLY: {"prompts": ["prompt 1", "prompt 2", "prompt 3"]}`;
 
     const suggestionResp = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -63,35 +66,48 @@ Return ONLY a JSON array like: ["prompt 1", "prompt 2", "prompt 3"]`;
       const parsed = JSON.parse(
         suggestionResp.choices[0].message.content ?? "{}"
       );
-      detailPrompts = Array.isArray(parsed)
-        ? parsed
-        : (Object.values(parsed)[0] as string[]);
+      detailPrompts = Array.isArray(parsed.prompts) ? parsed.prompts : [];
     } catch {
+      /* use fallback below */
+    }
+
+    if (!detailPrompts.length) {
       detailPrompts = [
-        "Photorealistic close-up detail shot of premium kitchen finishes, natural light, interior architecture photography, 9:16 portrait format",
-        "Photorealistic living room interior with beautiful natural lighting, premium property, lifestyle photography, 9:16 portrait format",
-        "Photorealistic bedroom with soft morning light, luxury interior design, real estate photography, 9:16 portrait format",
+        "Photorealistic close-up of premium kitchen worktops with natural light streaming in, high-end real estate interior photography",
+        "Photorealistic bright living room with floor-to-ceiling windows, luxury furnishings, golden hour light",
+        "Photorealistic master bedroom with crisp white linen, morning light, aspirational lifestyle real estate",
       ];
     }
 
-    // Generate 9:16 detail shots with DALL-E 3
+    // Generate portrait detail shots with gpt-image-1 (returns base64)
     const generatedImages = await Promise.allSettled(
       detailPrompts.slice(0, 3).map((prompt) =>
         openai.images.generate({
-          model: "dall-e-3",
-          prompt: `${prompt} -- photorealistic, professional real estate photography, high quality, no text or watermarks`,
-          size: "1024x1792",
-          quality: "standard",
+          model: "gpt-image-1",
+          prompt: `${prompt}. Photorealistic, professional real estate photography, no text, no watermarks, no people.`,
+          size: "1024x1536",
+          quality: "high",
           n: 1,
         })
       )
     );
 
-    const detailShots = generatedImages
+    // gpt-image-1 returns b64_json — upload each to FAL storage for a CDN URL
+    const uploadJobs = generatedImages
       .filter((r) => r.status === "fulfilled")
       .flatMap((r) => (r as PromiseFulfilledResult<OpenAI.Images.ImagesResponse>).value.data)
-      .map((img) => img?.url)
-      .filter((u): u is string => !!u);
+      .map(async (img) => {
+        const b64 = img?.b64_json;
+        if (!b64) return null;
+        const buffer = Buffer.from(b64, "base64");
+        const blob = new Blob([buffer], { type: "image/png" });
+        const file = new File([blob], "detail.png", { type: "image/png" });
+        return fal.storage.upload(file);
+      });
+
+    const detailShots = (await Promise.all(uploadJobs)).filter(
+      (u): u is string => !!u
+    );
 
     return NextResponse.json({
       analysis: analysisText,
