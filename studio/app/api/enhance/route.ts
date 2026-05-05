@@ -83,7 +83,7 @@ Return ONLY: {"prompts": ["prompt 1", "prompt 2", "prompt 3"]}`;
     const generatedImages = await Promise.allSettled(
       detailPrompts.slice(0, 3).map((prompt) =>
         openai.images.generate({
-          model: "gpt-image-1",
+          model: "gpt-image-2",
           prompt: `${prompt}. Photorealistic, professional real estate photography, no text, no watermarks, no people.`,
           size: "1024x1536",
           quality: "high",
