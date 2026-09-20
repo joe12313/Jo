@@ -1,0 +1,26 @@
+{
+  "B0EXAMPLE01": {
+    "title": "Stainless Steel Electric Kettle 1.7L, 3000W Rapid Boil, Cordless with Auto Shut-Off",
+    "brand": "Brewmate",
+    "model": "BM-K17S",
+    "features": [
+      "1.7 litre capacity boils up to 7 cups at once",
+      "3000W concealed element for rapid boiling",
+      "360° cordless base with auto shut-off and boil-dry protection",
+      "Removable, washable limescale filter",
+      "Brushed stainless steel body with water-level window"
+    ],
+    "color": "Silver",
+    "ean": ["5012345678900"],
+    "sourcePrice": 24.99,
+    "currency": "GBP"
+  },
+  "B0EXAMPLE02": {
+    "title": "Ceramic Coffee Mug 350ml, Matte Black, Dishwasher Safe",
+    "brand": "Northline",
+    "features": ["350ml capacity", "Matte glaze finish", "Dishwasher and microwave safe"],
+    "color": "Black",
+    "sourcePrice": 7.5,
+    "currency": "GBP"
+  }
+}

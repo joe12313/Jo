@@ -1,0 +1,29 @@
+{
+  "name": "lister",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn Amazon catalogue data into eBay listings with fresh photos, via official APIs.",
+  "type": "module",
+  "bin": { "lister": "./dist/index.js" },
+  "scripts": {
+    "list": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src test"
+  },
+  "dependencies": {
+    "@fal-ai/client": "^1.10.1",
+    "commander": "^13.1.0",
+    "csv-parse": "^5.6.0",
+    "dotenv": "^16.4.7",
+    "openai": "^6.36.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}
